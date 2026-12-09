@@ -20,11 +20,11 @@ function jsonResponse(body: unknown, status = 200) {
 
 /** A fake XMLHttpRequest that records open/send and can be driven from tests. */
 function fakeXHR() {
-  const instances: any[] = [];
+  const instances: FakeXHR[] = [];
   class FakeXHR {
     url = "";
     method = "";
-    upload: any = {};
+    upload: { onprogress?: (event: ProgressEvent) => void } = {};
     status = 0;
     onprogress?: () => void;
     onload?: () => void;
@@ -113,11 +113,11 @@ describe("lib/files putFileToR2", () => {
     const progress: number[] = [];
 
     const p = putFileToR2("https://r2/x", new Blob(["data"]), (pct) => progress.push(pct));
-    const xhr: any = instances[0];
+    const xhr = instances[0];
     expect(xhr.method).toBe("PUT");
     expect(xhr.url).toBe("https://r2/x");
 
-    xhr.upload.onprogress?.({ lengthComputable: true, loaded: 5, total: 10 } as ProgressEvent);
+    xhr.upload.onprogress?.(new ProgressEvent("progress", { lengthComputable: true, loaded: 5, total: 10 }));
     xhr.status = 201;
     xhr.onload?.();
     await p;
@@ -127,7 +127,7 @@ describe("lib/files putFileToR2", () => {
   it("rejects on a 403 from R2", async () => {
     const instances = fakeXHR();
     const p = putFileToR2("https://r2/x", new Blob(["data"]));
-    const xhr: any = instances[0];
+    const xhr = instances[0];
     xhr.status = 403;
     xhr.onload?.();
     await expect(p).rejects.toThrow(/403/);
@@ -137,7 +137,7 @@ describe("lib/files putFileToR2", () => {
     const instances = fakeXHR();
     const ctrl = new AbortController();
     const p = putFileToR2("https://r2/x", new Blob(["data"]), undefined, ctrl.signal);
-    const xhr: any = instances[0];
+    const xhr = instances[0];
     ctrl.abort();
     await expect(p).rejects.toMatchObject({ name: "AbortError" });
     expect(typeof xhr.onabort).toBe("function");

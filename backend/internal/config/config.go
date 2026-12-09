@@ -86,7 +86,7 @@ func Load() *Config {
 	cfg.EmailUseTLS = strings.EqualFold(os.Getenv("EMAIL_USE_TLS"), "true")
 
 	cfg.FromEmail = envDefault("DEFAULT_FROM_EMAIL", "noreply@healthtrack.plus")
-	cfg.FrontendURL = envDefault("FRONTEND_URL", "https://healthtrack.store")
+	cfg.FrontendURL = envDefault("FRONTEND_URL", "https://healthtrack.soumya-chk101.workers.dev")
 
 	cfg.GroqKey = os.Getenv("GROQ_API_KEY")
 
@@ -138,8 +138,7 @@ func defaultCORSSources() []string {
 		"http://127.0.0.1:5173",
 		"http://localhost:3000",
 		"http://127.0.0.1:3000",
-		"https://healthtrack.store",
-		"https://www.healthtrack.store",
+		"https://healthtrack.soumya-chk101.workers.dev",
 	}
 }
 

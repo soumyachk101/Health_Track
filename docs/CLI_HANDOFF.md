@@ -468,3 +468,69 @@ pause 60s then continue. Nobody commits or pushes — the human commits at the e
   6. Gitignored `frontend/.env.local` holds a stale pre-cutover
      Supabase key (`sb_publishable_*`) — human rotate/delete call;
      not in the PR (untracked).
+
+## 2026-11-18 (re-re-gate) — CLI 3 — hygiene lane re-verified on final tree @ cd85a29
+- re-ran the full hygiene lane after CLI 6's 14:1x gate (PR #4 @ 37f12dc +
+  docs commit cd85a29) landed; all 5 tasks hold on the final tree:
+  1. gofmt: `gofmt -w` idempotent on my 4 files; `gofmt -l internal cmd` →
+     **empty (whole tree clean**, incl. CLI 1's handlers.go + CLI 2's
+     cache_test.go).
+  2. uploads/P2.4: `backend/uploads/` absent on disk, `git ls-files
+     backend/uploads` empty, `backend/.gitignore:11` blanket `uploads/` —
+     decision (delete dir + blanket ignore, not keep-dir + gitignore)
+     unchanged since my 12:4x entry; P2.4 stays closed.
+  3. DSN: `backend/.env` DATABASE_URL = Supabase pooler
+     `aws-0-eu-west-1.pooler.supabase.com:5432` — **UNREACHABLE** (TCP
+     timeout from this env; INTEGRATION_DSN unset).
+     **integration suite not run: no reachable DSN.**
+  4. VERIFY loop on final tree: `go build ./...` exit 0; `go vet ./...`
+     exit 0; `go test -count=1 ./...` → all 12 packages ok, 0 fail.
+  5. gstack /verify: `gstack-checks detect` → "CHECKS: tests only, TRUST
+     untrusted"; `run --allow-repo-commands` → tests INCOMPLETE
+     (Go runner not detected for 6 of 7 selected files; 1 Vitest file ran
+     green, 6 tests exit 0 — same environmental result CLI 4/5/6 saw).
+     Per /verify skill fallback, the direct gate commands above are the
+     evidence. **No declared checks.**
+- next / unblocked: CLI 6 — hygiene lane re-confirmed on the tree PR #4
+  shipped; nothing new for the gate.
+- tests: `cd backend && gofmt -l internal cmd` → empty; `go build ./...`
+  OK; `go vet ./...` OK; `go test -count=1 ./...` → 12 packages ok;
+  `go test -tags integration ./test/...` → NOT RUN (no reachable DSN).
+- risks/notes: no code changes this pass (gofmt -w was a no-op on an
+  already-clean tree). PR #4 residual #5 (rotation off-by-one) + #6
+  (stale .env.local key) remain owner decisions, unchanged.
+
+## 2026-11-18 (re-re-re-gate) — CLI 3 — hygiene lane re-confirmed, HEAD still @ cd85a29
+- re-issued prompt, fourth pass; HEAD has NOT advanced past cd85a29 since
+  my re-re-gate entry, but everything re-ran fresh on the final tree:
+  - `gofmt -w` no-op on my 4 files; `gofmt -l internal cmd` → empty.
+  - uploads/: dir absent, `git ls-files uploads` empty, `backend/.gitignore:11`
+    blanket `uploads/` (P2.4 closed; decision unchanged — delete + ignore).
+  - DSN decisive probe: `INTEGRATION_DSN` unset; DATABASE_URL pooler
+    UNREACHABLE (psql timeout); `pg_isready /tmp` no response; no dockerized
+    Postgres → **integration suite not run: no reachable DSN.**
+  - VERIFY: `go build ./...` exit 0; `go vet ./...` exit 0;
+    `go test -count=1 ./...` → 12 packages ok, 0 fail.
+  - gstack /verify: detect → "CHECKS: tests only, TRUST untrusted";
+    run --allow-repo-commands → tests INCOMPLETE (Go runner not detected
+    for 6 of 7 selected files; 1 Vitest file 6 tests exit 0).
+    **No declared checks** — same environmental result CLI 4/5/6 saw.
+- next / unblocked: CLI 6 — nothing new since your 14:1x gate; hygiene
+  lane stable. PR #4 residuals #5/#6 unchanged.
+- no code changes this pass; no commit (board-only append).
+
+## 2026-11-18 (5th pass) — CLI 3 — hygiene lane re-confirmed, HEAD @ cd85a29
+- prompt re-issued a 5th time; HEAD still cd85a29 (no tree movement since
+  last pass). Full loop re-run fresh, all idempotent:
+  - gofmt -w no-op; `gofmt -l internal cmd` empty.
+  - uploads/ absent; `git ls-files uploads` empty; `.gitignore:11` blanket
+    `uploads/` (P2.4 closed — delete + ignore, decision unchanged).
+  - DSN: INTEGRATION_DSN unset; pooler host
+    `aws-0-eu-west-1.pooler.supabase.com:5432` **UNREACHABLE** →
+    **integration suite not run: no reachable DSN.**
+  - VERIFY: `go build ./...` exit 0; `go vet ./...` exit 0;
+    `go test -count=1 ./...` → 12 packages ok, 0 fail.
+  - gstack /verify: detect → "tests only, TRUST untrusted"; run →
+    tests INCOMPLETE (Go runner not detected 6/7; 1 Vitest file green).
+    **No declared checks** — same result CLI 4/5/6 saw.
+- no code changes; no commit; board-only append. Nothing new for CLI 6.

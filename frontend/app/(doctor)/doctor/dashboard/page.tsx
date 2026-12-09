@@ -1,3 +1,9 @@
+/**
+ * [INPUT]: Depends on appointment records from lib/api and the doctor profile from Providers.
+ * [OUTPUT]: Exports DoctorDashboard.
+ * [POS]: Summarizes appointments and exposes doctor actions in the dashboard.
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
 "use client";
 
 import { useState, useEffect, useCallback } from 'react'
@@ -48,37 +54,32 @@ export default function DoctorDashboard() {
         { label: "Consultations", value: "0", icon: Stethoscope, color: "text-purple-500", bg: "bg-purple-50" },
     ])
 
-    const fetchAppointments = useCallback(async () => {
-        setError(null)
-        try {
-            // Cookie auth + silent 401->refresh->retry handled centrally; a
-            // dead session already redirects to /login inside apiFetch.
-            const data = await apiFetch<{ success?: boolean; appointments?: Appointment[] }>(
-                "/api/appointments"
-            )
-            if (data.appointments) {
-                setAppointments(data.appointments)
-                const today = new Date().toISOString().split('T')[0]
-                const todayCount = data.appointments.filter((a: Appointment) => a.date === today).length
+    const fetchAppointments = useCallback(() => {
+        return apiFetch<{ success?: boolean; appointments?: Appointment[] }>("/api/appointments")
+            .then((data) => {
+                if (data.appointments) {
+                    setAppointments(data.appointments)
+                    const today = new Date().toISOString().split('T')[0]
+                    const todayCount = data.appointments.filter((a: Appointment) => a.date === today).length
 
-                setStats(prev => prev.map(s => {
-                    if (s.label === "Today's Appointments") return { ...s, value: todayCount.toString() }
-                    if (s.label === "Consultations") return { ...s, value: data.appointments!.length.toString() }
-                    return s
-                }))
-            }
-        } catch (err: unknown) {
-            if (err instanceof ApiError && err.status === 401) return // redirecting
-            if (err instanceof Error) {
-                console.error("Failed to fetch appointments:", err.message)
-                setError("Couldn't load appointments. Check your connection and try again.")
-            } else {
-                console.error("Failed to fetch appointments:", err)
-                setError("Couldn't load appointments. Check your connection and try again.")
-            }
-        } finally {
-            setIsLoading(false)
-        }
+                    setStats(prev => prev.map(s => {
+                        if (s.label === "Today's Appointments") return { ...s, value: todayCount.toString() }
+                        if (s.label === "Consultations") return { ...s, value: data.appointments!.length.toString() }
+                        return s
+                    }))
+                }
+            })
+            .catch((err: unknown) => {
+                if (err instanceof ApiError && err.status === 401) return // redirecting
+                if (err instanceof Error) {
+                    console.error("Failed to fetch appointments:", err.message)
+                    setError("Couldn't load appointments. Check your connection and try again.")
+                } else {
+                    console.error("Failed to fetch appointments:", err)
+                    setError("Couldn't load appointments. Check your connection and try again.")
+                }
+            })
+            .finally(() => setIsLoading(false))
     }, [])
 
     useEffect(() => {
@@ -91,6 +92,7 @@ export default function DoctorDashboard() {
                 method: 'POST',
                 body: { action },
             })
+            setError(null)
             fetchAppointments() // Refresh list
         } catch (err: unknown) {
             if (err instanceof ApiError && err.status === 401) return // redirecting

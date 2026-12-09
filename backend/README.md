@@ -129,8 +129,7 @@ Auth failure shapes on protected routes: 401 `{"error":"Authorization header mis
 
 ## Deploy
 
-Deployed to Vercel as a Go serverless function via `vercel.json` (`@vercel/go`,
-CGO_ENABLED=0 native binary; entrypoint `main.go`); all paths route to the binary.
+Deployed on Cloudflare (Workers + Cloudflare Containers for the Go API).
 
 ## Tech Stack
 

@@ -1,3 +1,9 @@
+/**
+ * [INPUT]: Depends on session readiness and role from Providers and admin data from lib/api.
+ * [OUTPUT]: Exports AdminView.
+ * [POS]: Renders the shared admin panel for the active admin route.
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
 "use client";
 
 import { useState, useEffect, useCallback } from 'react'
@@ -49,29 +55,23 @@ export function AdminView() {
     // The (admin) layout's RouteGuard enforces admin-only access before this
     // renders; a double-check here keeps the panel safe if ever used elsewhere.
 
-    const fetchData = useCallback(async () => {
-        setIsLoading(true)
-        setLoadError(null)
-        try {
-            // Cookie auth + silent 401->refresh->retry handled centrally.
-            // Fetch Stats
-            const statsData = await apiFetch<{ success?: boolean; stats?: AdminStats }>(
-                "/admin-panel/api/stats"
-            )
-            if (statsData.stats) setStats(statsData.stats)
+    const fetchData = useCallback(() => {
+        return apiFetch<{ success?: boolean; stats?: AdminStats }>("/admin-panel/api/stats")
+            .then(async (statsData) => {
+                if (statsData.stats) setStats(statsData.stats)
 
-            // Fetch Users
-            const usersData = await apiFetch<{ success?: boolean; users?: AdminUser[] }>(
-                "/admin-panel/api/users"
-            )
-            setUsers(usersData.users ?? [])
-        } catch (err: unknown) {
-            if (err instanceof ApiError && err.status === 401) return // redirecting
-            console.error("Failed to fetch admin data", err)
-            setLoadError(err instanceof Error ? err.message : "Failed to load admin data")
-        } finally {
-            setIsLoading(false)
-        }
+                // Fetch Users
+                const usersData = await apiFetch<{ success?: boolean; users?: AdminUser[] }>(
+                    "/admin-panel/api/users"
+                )
+                setUsers(usersData.users ?? [])
+            })
+            .catch((err: unknown) => {
+                if (err instanceof ApiError && err.status === 401) return // redirecting
+                console.error("Failed to fetch admin data", err)
+                setLoadError(err instanceof Error ? err.message : "Failed to load admin data")
+            })
+            .finally(() => setIsLoading(false))
     }, [])
 
     useEffect(() => {
@@ -82,13 +82,19 @@ export function AdminView() {
         }
     }, [fetchData, ready, role])
 
+    const refreshData = () => {
+        setIsLoading(true)
+        setLoadError(null)
+        void fetchData()
+    }
+
     const handleUserAction = async (id: number, action: string) => {
         try {
             await apiFetch(`/admin-panel/api/users/${id}/action`, {
                 method: 'POST',
                 body: { action },
             })
-            fetchData() // Refresh
+            refreshData()
         } catch (err: unknown) {
             if (err instanceof ApiError && err.status === 401) return // redirecting
             console.error("Admin action failed", err)
@@ -240,7 +246,7 @@ export function AdminView() {
                                                             <p className="text-xs text-red-600 mt-1">{loadError}</p>
                                                         </div>
                                                         <button
-                                                            onClick={() => fetchData()}
+                                                            onClick={refreshData}
                                                             className="h-9 px-4 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition-colors"
                                                         >
                                                             Retry

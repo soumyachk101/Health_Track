@@ -1,3 +1,9 @@
+/**
+ * [INPUT]: Reads email and code from the reset link and submits credentials to apiPasswordReset.
+ * [OUTPUT]: Exports the ResetPassword page with a Suspense boundary.
+ * [POS]: Completes password recovery and routes the user back to login.
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
 "use client";
 
 import { useState, useEffect, useRef, Suspense } from "react"
@@ -11,6 +17,16 @@ import { apiPasswordReset, ApiError } from "@/lib/api"
 import { motion } from "framer-motion"
 import { cn } from "@/lib/utils"
 
+function usePrefilledField(queryValue: string | null) {
+    const [previousQueryValue, setPreviousQueryValue] = useState(queryValue)
+    const [value, setValue] = useState(queryValue ?? "")
+    if (queryValue !== previousQueryValue) {
+        setPreviousQueryValue(queryValue)
+        if (queryValue) setValue(queryValue)
+    }
+    return [value, setValue] as const
+}
+
 function ResetPasswordForm() {
     const router = useRouter()
     const searchParams = useSearchParams()
@@ -19,8 +35,8 @@ function ResetPasswordForm() {
     const [passwordError, setPasswordError] = useState<string | null>(null)
     const [confirmError, setConfirmError] = useState<string | null>(null)
     const [success, setSuccess] = useState(false)
-    const [email, setEmail] = useState("")
-    const [code, setCode] = useState("")
+    const [email, setEmail] = usePrefilledField(searchParams.get("email"))
+    const [code, setCode] = usePrefilledField(searchParams.get("code"))
     const [password, setPassword] = useState("")
     const [confirmPassword, setConfirmPassword] = useState("")
     const [showPassword, setShowPassword] = useState(false)
@@ -30,15 +46,6 @@ function ResetPasswordForm() {
     const confirmRef = useRef<HTMLInputElement>(null)
     const errorBannerRef = useRef<HTMLDivElement>(null)
     const successRef = useRef<HTMLDivElement>(null)
-
-    // The reset email links back here with ?email=... (and, when present,
-    // ?code=...), so we pre-fill from the query string.
-    useEffect(() => {
-        const em = searchParams.get("email")
-        const cd = searchParams.get("code")
-        if (em) setEmail(em)
-        if (cd) setCode(cd)
-    }, [searchParams])
 
     useEffect(() => {
         if (success) successRef.current?.focus()

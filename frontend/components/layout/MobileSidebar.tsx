@@ -1,3 +1,9 @@
+/**
+ * [INPUT]: Reads the current pathname and navigation items from nav-config or the parent layout.
+ * [OUTPUT]: Exports the MobileSidebar navigation drawer.
+ * [POS]: Owns mobile menu visibility, Escape dismissal and the body scroll lock.
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
 import { Menu, X, LogOut } from "lucide-react"
 import Link from "next/link"
 import Image from "next/image"
@@ -12,13 +18,13 @@ interface MobileSidebarProps {
 }
 
 export function MobileSidebar({ items = navItems }: MobileSidebarProps) {
-    const [isOpen, setIsOpen] = useState(false)
     const pathname = usePathname()
-
-    // Close sidebar when route changes
-    useEffect(() => {
+    const [previousPathname, setPreviousPathname] = useState(pathname)
+    const [isOpen, setIsOpen] = useState(false)
+    if (pathname !== previousPathname) {
+        setPreviousPathname(pathname)
         setIsOpen(false)
-    }, [pathname])
+    }
 
     // Lock body scroll when sidebar is open
     useEffect(() => {

@@ -62,7 +62,7 @@ func TestFrontendURL(t *testing.T) {
 	t.Run("default fallback", func(t *testing.T) {
 		t.Setenv("FRONTEND_URL", "")
 		c, _ := newCtx(func(*http.Request) {})
-		if got := frontendURL(c); got != "https://healthtrack.store" {
+		if got := frontendURL(c); got != "https://healthtrack.soumya-chk101.workers.dev" {
 			t.Errorf("frontendURL = %q, want the default", got)
 		}
 	})

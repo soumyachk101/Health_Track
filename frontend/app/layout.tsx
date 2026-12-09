@@ -7,8 +7,10 @@ import Providers from "@/components/Providers";
 // const inter = Inter({ subsets: ["latin"] });
 const inter = { className: "font-sans" };
 
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://healthtrack.soumya-chk101.workers.dev").replace(/\/$/, "");
+
 export const metadata: Metadata = {
-  metadataBase: new URL("https://healthtrack.store"),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "HealthTrack+ — Tactile Health Management for Patients, Doctors & Providers",
     template: "%s | HealthTrack+",
@@ -21,7 +23,7 @@ export const metadata: Metadata = {
     title: "HealthTrack+ — Tactile Health Management for Patients, Doctors & Providers",
     description:
       "Experience the feel of premium healthcare. Tactile tracking for your body and mind — vitals, medications, and neuro insights in one secure platform.",
-    url: "https://healthtrack.store/",
+    url: `${SITE_URL}/`,
     locale: "en_US",
     images: [
       {

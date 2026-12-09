@@ -1,3 +1,9 @@
+/**
+ * [INPUT]: Reads the role query and sends account fields to apiRegister.
+ * [OUTPUT]: Exports the Register page with a Suspense boundary.
+ * [POS]: Collects role-specific registration details and displays the email verification prompt.
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
 "use client";
 
 import { useState, useEffect, Suspense, useRef } from "react"
@@ -28,11 +34,14 @@ function RegisterForm() {
         if (isSuccess) successRef.current?.focus()
     }, [isSuccess])
     
+    const roleParam = searchParams.get("role")
+    const queryRole = roleParam && ["patient", "doctor", "provider"].includes(roleParam) ? roleParam : null
+    const [previousQueryRole, setPreviousQueryRole] = useState(queryRole)
     const [formData, setFormData] = useState({
         username: "",
         email: "",
         password: "",
-        role: "patient",
+        role: queryRole ?? "patient",
         fullName: "",
         phoneNumber: "",
         // Doctor specific
@@ -43,12 +52,10 @@ function RegisterForm() {
         serviceCategory: ""
     })
 
-    useEffect(() => {
-        const roleParam = searchParams.get('role');
-        if (roleParam && ['patient', 'doctor', 'provider'].includes(roleParam)) {
-            setFormData(prev => ({ ...prev, role: roleParam }));
-        }
-    }, [searchParams])
+    if (queryRole !== previousQueryRole) {
+        setPreviousQueryRole(queryRole)
+        if (queryRole) setFormData({ ...formData, role: queryRole })
+    }
 
     const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
     // Basic phone pattern: digits, spaces, dashes, parens, leading +; 7-15 digits total.

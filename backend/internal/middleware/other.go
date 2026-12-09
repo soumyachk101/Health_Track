@@ -67,7 +67,7 @@ func MaxBodySize(limit int64) gin.HandlerFunc {
 }
 
 // SecurityHeaders sets the browser-facing hardening headers on every API
-// response. The pages are served by the frontend (Vercel/Netlify), which sets
+// response. The pages are served by the frontend (Cloudflare Workers), which sets
 // its own CSP; here we only enforce the headers that matter on JSON + file
 // responses: no MIME sniffing, never frameable, and no sensitive referrer.
 func SecurityHeaders() gin.HandlerFunc {

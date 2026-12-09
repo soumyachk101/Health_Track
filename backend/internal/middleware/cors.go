@@ -9,9 +9,9 @@ import (
 	"healthtrack/internal/config"
 )
 
-// NewCORS ports the CORS block of server.js: a fixed allowlist plus dynamic
-// hostname rules (*.vercel.app, *.netlify.app, healthtrack.store and its
-// subdomains). Disallowed origins get 403, mirroring the JS cors callback.
+// NewCORS enforces an explicit CORS allowlist plus the project's Cloudflare
+// Workers account subdomain (*.soumya-chk101.workers.dev). Disallowed origins
+// get 403.
 func NewCORS(cfg *config.Config) gin.HandlerFunc {
 	allowAll := false
 	for _, o := range cfg.CORSOrigins {
@@ -37,10 +37,8 @@ func NewCORS(cfg *config.Config) gin.HandlerFunc {
 			return false
 		}
 		h := u.Hostname()
-		return strings.HasSuffix(h, ".vercel.app") ||
-			strings.HasSuffix(h, ".netlify.app") ||
-			h == "healthtrack.store" ||
-			strings.HasSuffix(h, ".healthtrack.store")
+		return h == "soumya-chk101.workers.dev" ||
+			strings.HasSuffix(h, ".soumya-chk101.workers.dev")
 	}
 
 	return func(c *gin.Context) {
