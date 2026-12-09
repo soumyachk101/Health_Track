@@ -1,3 +1,9 @@
+# HealthTracker
+
+- [frontend/](frontend/AGENTS.md) serves the React UI with Next.js 16.5.1 App Router. Its experimental Go handler exposes `GET /api/go-demo`.
+- `backend/` serves the separate Go application API used by the frontend.
+- [Deployment runbook](docs/DEPLOYMENT_RUNBOOK.md) covers frontend build requirements and preview checks.
+
 <claude-mem-context>
 # Memory Context
 

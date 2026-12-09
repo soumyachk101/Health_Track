@@ -70,7 +70,7 @@ func TestLoadDefaults(t *testing.T) {
 	if cfg.FromEmail != "noreply@healthtrack.plus" {
 		t.Errorf("FromEmail = %q, want default", cfg.FromEmail)
 	}
-	if cfg.FrontendURL != "https://healthtrack.store" {
+	if cfg.FrontendURL != "https://healthtrack.soumya-chk101.workers.dev" {
 		t.Errorf("FrontendURL = %q, want default", cfg.FrontendURL)
 	}
 	if cfg.GroqKey != "" {
@@ -97,11 +97,10 @@ func TestLoadDefaults(t *testing.T) {
 		"http://127.0.0.1:5173",
 		"http://localhost:3000",
 		"http://127.0.0.1:3000",
-		"https://healthtrack.store",
-		"https://www.healthtrack.store",
+		"https://healthtrack.soumya-chk101.workers.dev",
 	}
-	if len(cfg.CORSOrigins) != 6 {
-		t.Fatalf("CORSOrigins len = %d, want 6: %v", len(cfg.CORSOrigins), cfg.CORSOrigins)
+	if len(cfg.CORSOrigins) != 5 {
+		t.Fatalf("CORSOrigins len = %d, want 5: %v", len(cfg.CORSOrigins), cfg.CORSOrigins)
 	}
 	for i, want := range wantOrigins {
 		if cfg.CORSOrigins[i] != want {

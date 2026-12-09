@@ -4,7 +4,7 @@ import type { MetadataRoute } from "next";
 // (login, register, dashboard, admin, doctor, provider) are deliberately
 // excluded and are noindexed per-page.
 export default function sitemap(): MetadataRoute.Sitemap {
-  const domain = "https://healthtrack.store";
+  const domain = (process.env.NEXT_PUBLIC_SITE_URL || "https://healthtrack.soumya-chk101.workers.dev").replace(/\/$/, "");
   const now = new Date();
 
   return [

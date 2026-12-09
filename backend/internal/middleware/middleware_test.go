@@ -107,11 +107,11 @@ func probe(r *gin.Engine, method, origin string) *httptest.ResponseRecorder {
 	return rec
 }
 
-// TestCORSAllowedOrigin exercises the allowlist plus the dynamic hostname
-// rules (*.vercel.app, *.netlify.app, healthtrack.store and subdomains).
+// TestCORSAllowedOrigin exercises the allowlist plus the Cloudflare Workers
+// account subdomain rule (*.soumya-chk101.workers.dev).
 func TestCORSAllowedOrigin(t *testing.T) {
 	cfg := &config.Config{
-		CORSOrigins: []string{"https://app.test", "https://healthtrack.store"},
+		CORSOrigins: []string{"https://app.test"},
 	}
 	r := newCORSServer(t, cfg)
 
@@ -128,25 +128,21 @@ func TestCORSAllowedOrigin(t *testing.T) {
 		}
 	})
 
-	t.Run("GET allowed healthtrack.store", func(t *testing.T) {
-		if rec := probe(r, http.MethodGet, "https://healthtrack.store"); rec.Code != http.StatusOK {
-			t.Errorf("status = %d, want 200", rec.Code)
-		}
-	})
-
-	t.Run("GET allowed vercel hostname", func(t *testing.T) {
-		rec := probe(r, http.MethodGet, "https://app.vercel.app")
+	t.Run("GET allowed cloudflare workers subdomain", func(t *testing.T) {
+		rec := probe(r, http.MethodGet, "https://healthtrack.soumya-chk101.workers.dev")
 		if rec.Code != http.StatusOK {
 			t.Fatalf("status = %d, want 200", rec.Code)
 		}
-		if got := rec.Header().Get("Access-Control-Allow-Origin"); got != "https://app.vercel.app" {
+		if got := rec.Header().Get("Access-Control-Allow-Origin"); got != "https://healthtrack.soumya-chk101.workers.dev" {
 			t.Errorf("Access-Control-Allow-Origin = %q, want the echo", got)
 		}
 	})
 
-	t.Run("GET allowed healthtrack subdomain", func(t *testing.T) {
-		if rec := probe(r, http.MethodGet, "https://a.healthtrack.store"); rec.Code != http.StatusOK {
-			t.Errorf("status = %d, want 200", rec.Code)
+	t.Run("GET disallowed legacy domains", func(t *testing.T) {
+		for _, legacy := range []string{"https://healthtrack.store", "https://app.vercel.app", "https://app.netlify.app"} {
+			if rec := probe(r, http.MethodGet, legacy); rec.Code != http.StatusForbidden {
+				t.Errorf("origin %q status = %d, want 403", legacy, rec.Code)
+			}
 		}
 	})
 

@@ -1,12 +1,18 @@
+/**
+ * [INPUT]: Reads the role query and submits credentials through the auth API.
+ * [OUTPUT]: Exports the Login page with a Suspense boundary.
+ * [POS]: Routes authenticated users to the home page for their account role.
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
 "use client";
 
-import { useState, useEffect, Suspense, useRef } from "react"
+import { useState, Suspense, useRef } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Loader2, User, Mail, Lock, Eye, EyeOff, ArrowRight, Sparkles, ShieldCheck, Zap, Stethoscope, Building2, AlertCircle } from "lucide-react"
 import Link from "next/link"
-import { useRouter, useSearchParams } from "next/navigation"
+import { useSearchParams } from "next/navigation"
 import { cn } from "@/lib/utils"
 import { ApiError, apiLogin, apiGoogleLogin, type AuthUser } from "@/lib/api"
 import { roleHomePath } from "@/lib/utils"
@@ -85,8 +91,12 @@ function GoogleGlyph() {
     )
 }
 
+// Reload the root auth provider so it reads the session cookie set by sign-in.
+function openSignedInHome(user?: AuthUser) {
+    window.location.replace(roleHomePath(user?.role || "patient"))
+}
+
 function LoginForm() {
-    const router = useRouter()
     const searchParams = useSearchParams()
     const [isLoading, setIsLoading] = useState(false)
     const [showPassword, setShowPassword] = useState(false)
@@ -95,18 +105,19 @@ function LoginForm() {
     const usernameRef = useRef<HTMLInputElement>(null)
     const passwordRef = useRef<HTMLInputElement>(null)
 
+    const roleParam = searchParams.get("role")
+    const queryRole = roleParam && ["patient", "doctor", "provider"].includes(roleParam) ? roleParam : null
+    const [previousQueryRole, setPreviousQueryRole] = useState(queryRole)
     const [formData, setFormData] = useState({
         username: "",
         password: "",
-        role: "patient"
+        role: queryRole ?? "patient"
     })
 
-    useEffect(() => {
-        const roleParam = searchParams.get('role');
-        if (roleParam && ['patient', 'doctor', 'provider'].includes(roleParam)) {
-            setFormData(prev => ({ ...prev, role: roleParam }));
-        }
-    }, [searchParams])
+    if (queryRole !== previousQueryRole) {
+        setPreviousQueryRole(queryRole)
+        if (queryRole) setFormData({ ...formData, role: queryRole })
+    }
 
     const errorBannerRef = useRef<HTMLDivElement>(null)
 
@@ -138,9 +149,7 @@ function LoginForm() {
             // The Pure Go auth endpoint sets the HttpOnly cookies; no local
             // token is stored. The session's user (with role) routes home.
             const result = await apiLogin(formData.username.trim(), formData.password)
-            const user: AuthUser | undefined = result.user
-            const role = user?.role || "patient"
-            router.push(roleHomePath(role))
+            openSignedInHome(result.user)
         } catch (err: unknown) {
             let nextError: string
             if (err instanceof ApiError) {
@@ -453,8 +462,7 @@ function LoginForm() {
                                             return
                                         }
                                         const result = await apiGoogleLogin(credential)
-                                        const user: AuthUser | undefined = result.user
-                                        router.push(roleHomePath(user?.role || "patient"))
+                                        openSignedInHome(result.user)
                                     } catch (err: unknown) {
                                         setError(
                                             err instanceof Error && err.message

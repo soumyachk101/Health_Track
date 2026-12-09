@@ -1,3 +1,9 @@
+/**
+ * [INPUT]: Depends on appointment records and actions from lib/api.
+ * [OUTPUT]: Exports DoctorAppointments.
+ * [POS]: Lists appointments and refreshes the list after a doctor action.
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
 "use client";
 
 import { useState, useEffect, useCallback } from 'react'
@@ -33,27 +39,22 @@ export default function DoctorAppointments() {
     const [isLoading, setIsLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
 
-    const fetchAppointments = useCallback(async () => {
-        try {
-            setError(null)
-            // Cookie auth + silent 401->refresh->retry handled centrally; a
-            // dead session already redirects to /login inside apiFetch.
-            const data = await apiFetch<{ success?: boolean; appointments?: Appointment[] }>(
-                "/api/appointments"
-            )
-            setAppointments(data.appointments ?? [])
-        } catch (err: unknown) {
-            if (err instanceof ApiError && err.status === 401) return // redirecting
-            if (err instanceof Error) {
-                console.error("Failed to fetch appointments:", err.message)
-                setError(err.message)
-            } else {
-                console.error("Failed to fetch appointments:", err)
-                setError("Failed to load appointments")
-            }
-        } finally {
-            setIsLoading(false)
-        }
+    const fetchAppointments = useCallback(() => {
+        return apiFetch<{ success?: boolean; appointments?: Appointment[] }>("/api/appointments")
+            .then((data) => {
+                setAppointments(data.appointments ?? [])
+            })
+            .catch((err: unknown) => {
+                if (err instanceof ApiError && err.status === 401) return // redirecting
+                if (err instanceof Error) {
+                    console.error("Failed to fetch appointments:", err.message)
+                    setError(err.message)
+                } else {
+                    console.error("Failed to fetch appointments:", err)
+                    setError("Failed to load appointments")
+                }
+            })
+            .finally(() => setIsLoading(false))
     }, [])
 
     useEffect(() => {
@@ -66,6 +67,7 @@ export default function DoctorAppointments() {
                 method: 'POST',
                 body: { action },
             })
+            setError(null)
             fetchAppointments() // Refresh list
         } catch (err: unknown) {
             if (err instanceof ApiError && err.status === 401) return // redirecting

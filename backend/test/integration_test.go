@@ -278,7 +278,7 @@ func TestCORS(t *testing.T) {
 		return http.DefaultClient.Do(req)
 	}
 
-	resp, err := do("https://app.vercel.app", http.MethodOptions, "/accounts/api/login")
+	resp, err := do("https://healthtrack.soumya-chk101.workers.dev", http.MethodOptions, "/accounts/api/login")
 	if err != nil {
 		t.Fatalf("OPTIONS allowed: %v", err)
 	}
@@ -286,7 +286,7 @@ func TestCORS(t *testing.T) {
 	if resp.StatusCode != http.StatusNoContent {
 		t.Fatalf("OPTIONS allowed origin: got %d, want 204", resp.StatusCode)
 	}
-	if got := resp.Header.Get("Access-Control-Allow-Origin"); got != "https://app.vercel.app" {
+	if got := resp.Header.Get("Access-Control-Allow-Origin"); got != "https://healthtrack.soumya-chk101.workers.dev" {
 		t.Fatalf("OPTIONS allowed origin: Allow-Origin = %q, want echo", got)
 	}
 

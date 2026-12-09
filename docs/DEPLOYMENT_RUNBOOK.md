@@ -22,6 +22,10 @@ Keep credentials, databases, storage buckets, Supabase projects, and AI provider
 Do not change provider or region without confirming budget, data residency, latency, backup, and operator access.
 
 ## Release sequence
+Build the frontend from `frontend/` with Node.js 20 (20.19+), 22 (22.13+), or 24+ and Go 1.24+ on PATH. Run `npm ci` and `npm run build`. Turbopack compiles the experimental Go route during the build. Start the resulting app with `npm start` or deploy with an adapter that supports Go Route Handlers.
+
+On each preview, request `GET /api/go-demo` from the frontend origin. Expect HTTP 200, content type `application/json`, and `{"runtime":"go"}`. This check exercises the frontend's compiled Go handler. Check the separate backend and authentication independently.
+
 1. Review and approve PR.
 2. Build immutable versioned artifacts.
 3. Run tests, scans, and migration validation.

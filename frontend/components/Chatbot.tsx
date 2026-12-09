@@ -1,3 +1,9 @@
+/**
+ * [INPUT]: Reads session state from useAuth and chat results from pollChat.
+ * [OUTPUT]: Exports the Chatbot component with text and voice controls.
+ * [POS]: Owns the floating chat panel, its conversation and request lifecycle.
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
 "use client";
 import { useState, useRef, useEffect } from 'react';
 import { X, Send, Sparkles, Mic, MicOff, Volume2, VolumeX, Siren, LogIn, Info } from 'lucide-react';
@@ -68,6 +74,8 @@ const Chatbot: React.FC = () => {
             timestamp: new Date(),
         },
     ]);
+    const nextMessageId = useRef(2);
+    const allocateMessageId = () => String(nextMessageId.current++);
     const [input, setInput] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const [isListening, setIsListening] = useState(false);
@@ -235,7 +243,7 @@ const Chatbot: React.FC = () => {
             // keyword check missed it; honor whichever fired.
             const emergency = emergencyDetected || Boolean(result.emergency);
             const botMessage: Message = {
-                id: (Date.now() + 1).toString(),
+                id: allocateMessageId(),
                 sender: 'bot',
                 text: result.response,
                 timestamp: new Date(),
@@ -283,7 +291,7 @@ const Chatbot: React.FC = () => {
                 // poll budget): surface a retry bubble that re-sends the
                 // user's original message.
                 const retryMessage: Message = {
-                    id: (Date.now() + 1).toString(),
+                    id: allocateMessageId(),
                     sender: 'bot',
                     text:
                         err instanceof ChatJobPendingError
@@ -296,7 +304,7 @@ const Chatbot: React.FC = () => {
                 return;
             }
             const errorMessage: Message = {
-                id: (Date.now() + 1).toString(),
+                id: allocateMessageId(),
                 sender: 'bot',
                 text: "I'm having trouble connecting. Please try again.",
                 timestamp: new Date(),
@@ -319,7 +327,7 @@ const Chatbot: React.FC = () => {
         }
 
         const userMessage: Message = {
-            id: Date.now().toString(),
+            id: allocateMessageId(),
             sender: 'user',
             text,
             timestamp: new Date(),

@@ -17,4 +17,4 @@ Disallow: /reset-password
 Disallow: /verify-email
 Disallow: /uploads/
 
-Sitemap: https://healthtrack.store/sitemap.xml
+Sitemap: https://healthtrack.soumya-chk101.workers.dev/sitemap.xml

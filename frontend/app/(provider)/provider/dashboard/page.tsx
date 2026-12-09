@@ -1,3 +1,9 @@
+/**
+ * [INPUT]: Depends on service requests from lib/api and the provider profile from Providers.
+ * [OUTPUT]: Exports ProviderDashboard.
+ * [POS]: Summarizes service requests and exposes provider actions in the dashboard.
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
 "use client";
 
 import { useState, useEffect, useCallback } from 'react'
@@ -48,42 +54,37 @@ export default function ProviderDashboard() {
     ])
     const [isOnline, setIsOnline] = useState(false)
 
-    const fetchRequests = useCallback(async () => {
-        setError(null)
-        try {
-            // Cookie auth + silent 401->refresh->retry handled centrally; a
-            // dead session already redirects to /login inside apiFetch.
-            const data = await apiFetch<{ success?: boolean; requests?: ServiceRequest[] }>(
-                "/api/service-requests"
-            )
-            if (data.requests) {
-                setRequests(data.requests)
-                // Update stats
-                const pendingCount = data.requests.filter((r: ServiceRequest) => r.status === 'pending').length
-                const completedCount = data.requests.filter((r: ServiceRequest) => r.status === 'completed').length
-                const earnings = data.requests
-                    .filter((r: ServiceRequest) => r.status === 'completed')
-                    .reduce((acc: number, curr: ServiceRequest) => acc + (curr.price ?? 0), 0)
+    const fetchRequests = useCallback(() => {
+        return apiFetch<{ success?: boolean; requests?: ServiceRequest[] }>("/api/service-requests")
+            .then((data) => {
+                if (data.requests) {
+                    setRequests(data.requests)
+                    // Update stats
+                    const pendingCount = data.requests.filter((r: ServiceRequest) => r.status === 'pending').length
+                    const completedCount = data.requests.filter((r: ServiceRequest) => r.status === 'completed').length
+                    const earnings = data.requests
+                        .filter((r: ServiceRequest) => r.status === 'completed')
+                        .reduce((acc: number, curr: ServiceRequest) => acc + (curr.price ?? 0), 0)
 
-                setStats(prev => prev.map(s => {
-                    if (s.label === "Pending Requests") return { ...s, value: pendingCount.toString() }
-                    if (s.label === "Completed Jobs") return { ...s, value: completedCount.toString() }
-                    if (s.label === "Total Earnings") return { ...s, value: `$${earnings.toFixed(2)}` }
-                    return s
-                }))
-            }
-        } catch (err: unknown) {
-            if (err instanceof ApiError && err.status === 401) return // redirecting
-            if (err instanceof Error) {
-                console.error("Failed to fetch requests:", err.message)
-                setError("Couldn't load service requests. Check your connection and try again.")
-            } else {
-                console.error("Failed to fetch requests:", err)
-                setError("Couldn't load service requests. Check your connection and try again.")
-            }
-        } finally {
-            setIsLoading(false)
-        }
+                    setStats(prev => prev.map(s => {
+                        if (s.label === "Pending Requests") return { ...s, value: pendingCount.toString() }
+                        if (s.label === "Completed Jobs") return { ...s, value: completedCount.toString() }
+                        if (s.label === "Total Earnings") return { ...s, value: `$${earnings.toFixed(2)}` }
+                        return s
+                    }))
+                }
+            })
+            .catch((err: unknown) => {
+                if (err instanceof ApiError && err.status === 401) return // redirecting
+                if (err instanceof Error) {
+                    console.error("Failed to fetch requests:", err.message)
+                    setError("Couldn't load service requests. Check your connection and try again.")
+                } else {
+                    console.error("Failed to fetch requests:", err)
+                    setError("Couldn't load service requests. Check your connection and try again.")
+                }
+            })
+            .finally(() => setIsLoading(false))
     }, [])
 
     useEffect(() => {
@@ -96,6 +97,7 @@ export default function ProviderDashboard() {
                 method: 'POST',
                 body: { action },
             })
+            setError(null)
             fetchRequests() // Refresh list
         } catch (err: unknown) {
             if (err instanceof Error) {

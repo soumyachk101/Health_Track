@@ -243,7 +243,7 @@ func frontendURL(c *gin.Context) string {
 	if proto != "" && host != "" {
 		return proto + "://" + host
 	}
-	return "https://healthtrack.store"
+	return "https://healthtrack.soumya-chk101.workers.dev"
 }
 
 // generateToken signs an HS256 JWT (7 day expiry) with the configured secret.

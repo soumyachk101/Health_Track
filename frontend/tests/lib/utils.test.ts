@@ -7,7 +7,7 @@ import { clearSession, roleHomePath } from "@/lib/utils";
 
 describe("roleHomePath", () => {
   it.each([
-    ["admin", "/admin"],
+    ["admin", "/admin/dashboard"],
     ["doctor", "/doctor/dashboard"],
     ["provider", "/provider/dashboard"],
     ["patient", "/dashboard"],

@@ -4,7 +4,6 @@ import userEvent from "@testing-library/user-event";
 
 // The page calls useSearchParams, so mock next/navigation.
 vi.mock("next/navigation", () => ({
-  useRouter: vi.fn(() => ({ push: vi.fn() })),
   useSearchParams: vi.fn(() => new URLSearchParams()),
 }));
 
@@ -19,7 +18,7 @@ vi.mock("@/lib/api", async () => {
   };
 });
 
-import { useRouter } from "next/navigation";
+import { stubLocation } from "../helpers/location";
 import Login from "@/app/(auth)/login/page";
 import { apiLogin, ApiError } from "@/lib/api";
 
@@ -37,9 +36,8 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("login page submit flow (Pure Go cookie auth)", () => {
   it("signs in via POST /api/v1/auth/login and routes to the role home", async () => {
-    mockLogin({ success: true, user: { role: "patient", status: "active" } });
-    const push = vi.fn();
-    (useRouter as unknown as ReturnType<typeof vi.fn>).mockReturnValue({ push });
+    mockLogin({ success: true, user: { role: "admin", status: "active" } });
+    const location = stubLocation("/login");
 
     render(<Login />);
 
@@ -53,16 +51,14 @@ describe("login page submit flow (Pure Go cookie auth)", () => {
     await waitFor(() => {
       expect(apiLogin).toHaveBeenCalledWith("doc@h.com", "pass123");
     });
-    // patient role resolves to the dashboard home.
-    expect(push).toHaveBeenCalledWith("/dashboard");
+    expect(location.href).toBe("/admin/dashboard");
   });
 
   it("surfaces a wrong-credentials 401 as a friendly error (no redirect)", async () => {
     (apiLogin as unknown as ReturnType<typeof vi.fn>).mockRejectedValue(
       new ApiError("Invalid credentials", 401, { success: false })
     );
-    const push = vi.fn();
-    (useRouter as unknown as ReturnType<typeof vi.fn>).mockReturnValue({ push });
+    const location = stubLocation("/login");
 
     const { baseElement } = render(<Login />);
     const user = userEvent.setup();
@@ -74,14 +70,13 @@ describe("login page submit flow (Pure Go cookie auth)", () => {
       expect(baseElement).toHaveTextContent(/incorrect username or password/i);
     });
     // No routing on the error path.
-    expect(push).not.toHaveBeenCalled();
+    expect(location.href).toBe("http://localhost/login");
   });
 
-  it("falls back to /login routing when the server omits a role", async () => {
+  it("falls back to the patient dashboard when the server omits a role", async () => {
     // No user in the body -> the page defaults to 'patient' home.
     mockLogin({ success: true });
-    const push = vi.fn();
-    (useRouter as unknown as ReturnType<typeof vi.fn>).mockReturnValue({ push });
+    const location = stubLocation("/login");
 
     render(<Login />);
     const user = userEvent.setup();
@@ -90,7 +85,7 @@ describe("login page submit flow (Pure Go cookie auth)", () => {
     await user.click(screen.getByRole("button", { name: /authenticate/i }));
 
     await waitFor(() => expect(apiLogin).toHaveBeenCalled());
-    expect(push).toHaveBeenCalledWith("/dashboard");
+    expect(location.href).toBe("/dashboard");
   });
 
   it("blocks an empty username with a field error", async () => {

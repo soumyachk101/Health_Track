@@ -1,3 +1,9 @@
+/**
+ * [INPUT]: Depends on service requests and request actions from lib/api.
+ * [OUTPUT]: Exports ProviderRequests.
+ * [POS]: Lists service requests and refreshes the list after a provider action.
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
 "use client";
 
 import { useState, useEffect, useCallback } from 'react'
@@ -32,27 +38,22 @@ export default function ProviderRequests() {
     const [isLoading, setIsLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
 
-    const fetchRequests = useCallback(async () => {
-        try {
-            setError(null)
-            // Cookie auth + silent 401->refresh->retry handled centrally; a
-            // dead session already redirects to /login inside apiFetch.
-            const data = await apiFetch<{ success?: boolean; requests?: ServiceRequest[] }>(
-                "/api/service-requests"
-            )
-            setRequests(data.requests ?? [])
-        } catch (err: unknown) {
-            if (err instanceof ApiError && err.status === 401) return // redirecting
-            if (err instanceof Error) {
-                console.error("Failed to fetch requests:", err.message)
-                setError(err.message)
-            } else {
-                console.error("Failed to fetch requests:", err)
-                setError("Failed to load service requests")
-            }
-        } finally {
-            setIsLoading(false)
-        }
+    const fetchRequests = useCallback(() => {
+        return apiFetch<{ success?: boolean; requests?: ServiceRequest[] }>("/api/service-requests")
+            .then((data) => {
+                setRequests(data.requests ?? [])
+            })
+            .catch((err: unknown) => {
+                if (err instanceof ApiError && err.status === 401) return // redirecting
+                if (err instanceof Error) {
+                    console.error("Failed to fetch requests:", err.message)
+                    setError(err.message)
+                } else {
+                    console.error("Failed to fetch requests:", err)
+                    setError("Failed to load service requests")
+                }
+            })
+            .finally(() => setIsLoading(false))
     }, [])
 
     useEffect(() => {
@@ -65,6 +66,7 @@ export default function ProviderRequests() {
                 method: 'POST',
                 body: { action },
             })
+            setError(null)
             fetchRequests() // Refresh list
         } catch (err: unknown) {
             if (err instanceof Error) {
